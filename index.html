@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jugaad: the trip planner that repairs your plan</title>
+<meta name="description" content="Plan a trip day by day. When a place shuts, a train runs late or it rains, Jugaad repairs only what broke.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23ffd21f'/><path d='M7 22h6l4-12h8' fill='none' stroke='%23111' stroke-width='3.5'/><circle cx='7' cy='22' r='3.5' fill='%23111'/><circle cx='25' cy='10' r='3.5' fill='%23111'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="board">
+  <div class="board-in">
+    <p class="brand">Jugaad</p>
+    <h1><span id="local" lang="hi"></span><span id="city"></span></h1>
+    <div class="board-side"><p id="facts"></p><button id="edit" class="btn dark">Plan my trip</button></div>
+  </div>
+</header>
+
+<main>
+  <section class="plan" aria-label="Itinerary">
+    <div id="problems" role="alert"></div>
+    <div id="proposal" aria-live="polite"></div>
+    <div class="tabs" id="tabs" role="group" aria-label="Choose a day"></div>
+    <div id="day"></div>
+  </section>
+
+  <aside>
+    <section class="panel trouble" id="trouble">
+      <h2>What went wrong?</h2>
+      <p class="now"><label>It is now <select id="now-day"></select></label> <label class="at">at <input id="now-time" type="time" step="300"></label></p>
+      <div class="fixes" id="fixes"></div>
+      <p id="weather" class="small"></p>
+    </section>
+    <section class="panel chat">
+      <h2>Ask about your trip</h2>
+      <div id="log" aria-live="polite"></div>
+      <div id="hints"></div>
+      <form id="ask"><input id="q" aria-label="Your question" placeholder="Amber Fort is closed today" autocomplete="off" maxlength="300"><button class="btn dark">Ask</button></form>
+      <details class="small"><summary>AI settings</summary><p>To use your own <a href="https://openrouter.ai/keys">OpenRouter</a> key, paste it here. It stays in this browser and is sent only to OpenRouter.</p><input id="key" type="password" aria-label="OpenRouter key" placeholder="sk-or-..." autocomplete="off"></details>
+    </section>
+    <section class="panel">
+      <h2>Money</h2>
+      <div id="money"></div>
+    </section>
+    <section class="panel">
+      <h2>Bookings</h2>
+      <div id="bookings"></div>
+    </section>
+  </aside>
+</main>
+
+<footer><p>Opening hours and prices can change. Stops marked "check first" use our estimate. <a href="https://github.com/Saksham576/jugaad">Code and sources</a>. Map data for other cities © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Weather by <a href="https://open-meteo.com/">Open-Meteo</a>.</p></footer>
+
+<a id="jump" href="#trouble">Something went wrong?</a>
+
+<dialog id="setup" aria-labelledby="setup-h">
+  <form id="trip-form">
+    <h2 id="setup-h">Plan my trip</h2>
+    <label class="wide">Where to?<input name="city" list="cities" required placeholder="Jaipur, Mumbai or any city"><datalist id="cities"><option>Jaipur<option>Mumbai</datalist></label>
+    <label>First day<input name="start" type="date" required></label>
+    <label>Days<input name="days" type="number" min="1" max="7" required></label>
+    <label>People<input name="people" type="number" min="1" max="12" required></label>
+    <label>Total budget (₹)<input name="budget" type="number" min="1000" step="500" required></label>
+    <label>You arrive at<input name="arrive" type="time" required></label>
+    <label>You leave at<input name="depart" type="time" required></label>
+    <label>Travel cost per person, both ways (₹)<input name="fare" type="number" min="0" step="50" required></label>
+    <label>Pace<select name="pace"><option value="relaxed">Relaxed, 3 stops a day</option><option value="normal">Normal, up to 5</option><option value="packed">Packed, up to 6</option></select></label>
+    <label class="wide">Where you stay<select name="stay"></select></label>
+    <fieldset class="wide"><legend>You like</legend><div id="likes"></div></fieldset>
+    <p id="form-note" class="wide" role="alert"></p>
+    <div class="wide row"><button class="btn dark" id="go">Make the plan</button><button type="button" class="btn" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="pick" aria-labelledby="pick-h"><form method="dialog" id="pick-form"></form></dialog>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

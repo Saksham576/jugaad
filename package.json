@@ -1,0 +1,8 @@
+{
+  "name": "jugaad",
+  "version": "1.0.0",
+  "description": "A trip planner that repairs your plan when something goes wrong",
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "start": "npx --yes serve .", "test": "node --test" }
+}
