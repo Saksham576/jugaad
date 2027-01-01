@@ -19,7 +19,7 @@ export function wetHours(chance) {
   return out;
 }
 
-const TAGS = { museum: ['Art', 'History'], gallery: ['Art'], viewpoint: ['Nature'], zoo: ['Nature'], park: ['Nature'], garden: ['Nature'], marketplace: ['Markets', 'Food'], place_of_worship: ['Temples'], castle: ['History'], fort: ['History'], monument: ['History'], memorial: ['History'], archaeological_site: ['History'], ruins: ['History'], planetarium: ['Science'], attraction: ['History'] };
+const TAGS = { museum: ['Art', 'History'], gallery: ['Art'], viewpoint: ['Nature'], zoo: ['Nature'], park: ['Nature'], garden: ['Nature'], marketplace: ['Markets', 'Food'], place_of_worship: ['Temples'], castle: ['History'], fort: ['History'], palace: ['History', 'Art'], temple: ['Temples', 'History'], tomb: ['History'], monument: ['History'], memorial: ['History'], archaeological_site: ['History'], ruins: ['History'], planetarium: ['Science'], attraction: ['History'] };
 const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 // Reads simple opening_hours such as "Tu-Su 09:00-17:00" or "24/7". Anything harder returns null.
@@ -44,7 +44,8 @@ export async function liveCity(query) {
   const [g] = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q=' + encodeURIComponent(query));
   if (!g) throw new Error(`I couldn't find a place called "${query}".`);
   const lat = +g.lat, lon = +g.lon, near = `(around:9000,${lat},${lon})`;
-  const q = `[out:json][timeout:25];(nwr["tourism"~"^(museum|gallery|viewpoint|zoo|attraction)$"]["wikidata"]["name"]${near};nwr["historic"~"^(castle|fort|monument|archaeological_site|ruins)$"]["wikidata"]["name"]${near};nwr["amenity"~"^(marketplace|planetarium)$"]["name"]${near};nwr["leisure"~"^(park|garden)$"]["wikidata"]["name"]${near};);out center tags 300;`;
+const has = (tag, kinds) => `nwr["${tag}"~"^(${kinds})$"]["wikidata"]["name"]${near};`;
+  const q = `[out:json][timeout:25];(${has('tourism', 'museum|gallery|viewpoint|zoo|attraction')}${has('historic', 'castle|fort|palace|monument|archaeological_site|ruins|temple|tomb')}${has('building', 'palace|temple')}${has('amenity', 'planetarium|place_of_worship')}${has('leisure', 'park|garden')}nwr["amenity"="marketplace"]["name"]${near};);out center tags 1500;`;
   const j = await get('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }) });
   const places = toPlaces(j.elements).slice(0, 24);
   if (places.length < 4) throw new Error(`OpenStreetMap has too few sights listed near ${query} to plan a trip.`);
@@ -58,12 +59,12 @@ export function toPlaces(elements) {
     const t = e.tags, name = t['name:en'] || t.name, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
     if (!name || lat == null || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
-    const kind = [t.historic, t.tourism, t.amenity, t.leisure].find(k => TAGS[k]) || 'attraction', hours = readHours(t.opening_hours);
+    const kind = [t.historic, t.building, t.amenity, t.leisure, t.tourism].find(k => TAGS[k]) || 'attraction', hours = readHours(t.opening_hours);
     // How well described a place is on the map is a fair stand-in for how well known it is.
-    const fame = Object.keys(t).filter(k => /^name:|wikipedia|website|heritage|image/.test(k)).length;
+    const fame = Object.keys(t).filter(k => /^name:|wikipedia|website|heritage|image/.test(k)).length * (t.tourism ? 2 : 1);
     out.push({
       id: 'osm' + e.type[0] + e.id, name, lat, lon, open: 570, close: kind === 'viewpoint' || kind === 'park' ? 1140 : 1050, closed: [], ...hours, sure: !!hours,
-      dur: kind === 'museum' ? 105 : kind === 'castle' || kind === 'zoo' ? 90 : kind === 'viewpoint' ? 30 : 50, fee: kind === 'museum' || kind === 'zoo' || kind === 'castle' ? 500 : 0,
+      dur: kind === 'museum' ? 105 : /castle|palace|zoo/.test(kind) ? 90 : kind === 'viewpoint' ? 30 : 50, fee: /museum|castle|palace|zoo/.test(kind) ? 500 : 0,
       must: 4 + Math.min(6, Math.round(Math.log2(1 + fame))), tags: TAGS[kind], indoor: ['museum', 'gallery', 'planetarium'].includes(kind), fame,
     });
   }
