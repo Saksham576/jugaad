@@ -3,7 +3,8 @@ import * as E from './engine.js';
 import { TOOL_SPECS, runTool, findPlace } from './tools.js';
 import { INTERESTS } from './data.js';
 
-const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+// Free models that can call tools. OpenRouter moves to the next one when the first is down.
+export const MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free'];
 const SYSTEM = trip => `You are Jugaad, a travel agent who manages one trip to ${trip.city}. Today in the trip: ${trip.now ? `day ${trip.now.day + 1}, ${E.clock(trip.now.min)}` : 'it has not started, so "today" is day 1 and "tomorrow" is day 2'}.
 Use the tools for every fact. Never state a time, price, distance or place that a tool did not return.
 If the traveller reports trouble, call report_problem. If they ask "what if", call what_if_cancelled. Several things went wrong? Make one call for each.
@@ -17,7 +18,7 @@ async function complete(messages) {
   const r = await fetch(own ? 'https://openrouter.ai/api/v1/chat/completions' : 'api/chat', {
     method: 'POST', signal: AbortSignal.timeout(45000),
     headers: { 'Content-Type': 'application/json', ...(own && { Authorization: 'Bearer ' + own }) },
-    body: JSON.stringify(own ? { model: MODEL, ...body } : body),
+    body: JSON.stringify(own ? { models: MODELS, ...body } : body),
   });
   const j = await r.json().catch(() => ({})), m = j.choices?.[0]?.message;
   if (!r.ok || !m) throw new Error(j.error?.message || `AI service answered ${r.status}`);

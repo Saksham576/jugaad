@@ -45,7 +45,7 @@ npm start        # opens a local server, no install needed
 npm test         # includes 400 random trips with random trouble
 ```
 
-**AI model:** the app calls `nvidia/nemotron-3-ultra-550b-a55b:free` through OpenRouter. Either deploy the folder to Vercel and set `OPENROUTER_API_KEY` (`api/chat.js` keeps it off the page), or paste your own key under "AI settings".
+**AI model:** the app calls free models that can use tools through OpenRouter: Nemotron 3 Ultra first, then GLM 5.3, then Gemma 4. Either deploy the folder to Vercel and set `OPENROUTER_API_KEY` (`api/chat.js` keeps it off the page), or paste your own key under "AI settings".
 
 ## Who did what
 
@@ -53,7 +53,7 @@ Built inside the event window, 1 to 3 January 2027.
 
 - **Saksham Tiwari:** entered the event, directs the project and approves what gets published.
 - **AI (Claude):** suggested the problem and the idea, wrote the code, the tests and this page, and looked up the opening hours.
-- **AI inside the product:** the OpenRouter model above, which reads questions and picks tools. It does not make the plan.
+- **AI inside the product:** the OpenRouter models above, which read questions and pick tools. They do not make the plan.
 
 ## Limits
 
