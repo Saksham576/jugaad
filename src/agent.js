@@ -9,7 +9,7 @@ const SYSTEM = trip => `You are Jugaad, a travel agent who manages one trip to $
 Use the tools for every fact. Never state a time, price, distance or place that a tool did not return. If something is outside ${trip.city} or not in the tools, say you don't have it, with no numbers from memory.
 If the traveller reports trouble, call report_problem. If they ask "what if", call what_if_cancelled. Several things went wrong? Make one call for each.
 Changing tools only show a proposal; say what it changes and that they can accept it. Never claim it is done.
-Answer in at most 60 plain words, in the traveller's language. No markdown, no lists.`;
+Answer in at most 60 plain words, in the language of the traveller's latest message. No markdown, no lists.`;
 
 export const key = { get: () => localStorage.getItem('jugaad-openrouter-key') || '', set: v => v ? localStorage.setItem('jugaad-openrouter-key', v) : localStorage.removeItem('jugaad-openrouter-key') };
 
