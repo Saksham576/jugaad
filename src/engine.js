@@ -208,6 +208,8 @@ export function repairPlan(trip, old) {
     const fixed = new Set((trip.done[d] || []).map(s => s.id));
     // The user's own "don't want it" and the day-of-week closures both show up here.
     for (const id of [...ids]) {
+      const pin = trip.pins[id];
+      if (pin && pin.day !== d && !fixed.has(id)) { ids.splice(ids.indexOf(id), 1); touched.add(d); continue; } // it has a ticket for another day
       const why = !fixed.has(id) && closedReason(trip, placeOf(trip, id), d);
       if (why) { ids.splice(ids.indexOf(id), 1); lost.push(id); touched.add(d); trace.push(`Day ${d + 1}: ${why}`); }
     }

@@ -102,7 +102,7 @@ export function runTool(ctx, tool, a = {}) {
       if (a.kind === 'late_arrival') return show({ ...trip, arrive: trip.arrive + m }, `You arrive ${m} minutes late`);
       if (a.kind === 'running_late') {
         const d = day(), from = trip.now?.day === d ? trip.now.min : E.dayWindow(trip, d)[0];
-        return show(E.setNow(trip, plan, { day: d, min: from + m }), `Running ${m} minutes late on day ${d + 1}`);
+        return show({ ...E.setNow(trip, plan, { day: d, min: from }), now: { day: d, min: from + m } }, `Running ${m} minutes late on day ${d + 1}`);
       }
       throw new Error('Unknown kind of problem');
     }

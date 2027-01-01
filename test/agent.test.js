@@ -29,6 +29,19 @@ test('reported trouble becomes a proposal, and the trip itself is untouched', ()
   }
 });
 
+test('running late keeps the stop you are at and moves the ones you have not reached', () => {
+  const c = make(); c.trip = E.setNow(c.trip, c.plan, { day: 1, min: 840 });
+  const coming = c.plan.timed[1].stops.filter(s => s.begin >= 840).map(s => s.id);
+  runTool(c, 'report_problem', { kind: 'running_late', minutes: 120 });
+  const q = c.proposal.plan.timed[1].stops;
+  assert.ok(coming.length); for (const id of coming) { const s = q.find(s => s.id === id); assert.ok(!s || s.begin >= 960, id); }
+});
+
+test('moving a stop to a booked day does not push out its old neighbours', () => {
+  const c = make(), r = runTool(c, 'add_booking', { place: 'City Palace', day: 2, time: '11:00' });
+  assert.deepEqual(r.moved.filter(x => /day 1|day 3/.test(x)), []); assert.deepEqual(r.removed.filter(x => x === 'Hawa Mahal'), []);
+});
+
 test('place names are matched loosely but not wildly', () => {
   const t = make().trip;
   assert.equal(findPlace(t, 'amer? no, amber').id, 'amber');

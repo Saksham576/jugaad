@@ -103,11 +103,14 @@ function renderProposal() {
     ...x.removed.map(r => `<li class="r"><b>Out</b> ${n(ctx.trip, r.id)}</li>`), ...x.added.map(r => `<li class="a"><b>In</b> ${n(p.trip, r.id)}, ${at(r.to)}</li>`),
     ...x.moved.map(r => `<li><b>Moved</b> ${n(p.trip, r.id)}, now ${at(r.to)}</li>`), ...x.retimed.map(r => `<li><b>New time</b> ${n(p.trip, r.id)}, ${E.clock(r.from.begin)} to ${E.clock(r.to.begin)}</li>`),
   ];
-  const over = p.plan.cost.total - p.trip.budget;
+  const over = p.plan.cost.total - p.trip.budget, night = E.stayOf(p.trip).night;
+  const cheaper = (over > 0 || p.plan.cut?.length) && p.trip.stays.map((s, i) => ({ ...s, i })).filter(s => s.night < night).sort((a, b) => b.night - a.night)[0];
   box.innerHTML = `<div class="prop"><h2>${esc(p.title)}</h2><p>${x.same} of ${ctx.plan.days.flat().length} stops stay exactly as they were. ${x.cost ? `The trip costs ${rs(Math.abs(x.cost))} ${x.cost > 0 ? 'more' : 'less'}.` : 'The cost stays the same.'}${over > 0 ? ` <span class="over">It is ${rs(over)} over budget.</span>` : ''}</p>
     <ul>${li.join('') || '<li>Your plan still works as it is.</li>'}</ul><div class="row"><button class="btn dark" id="yes">Use this plan</button><button class="btn" id="no">Keep the old one</button></div>
+    ${cheaper ? `<p style="margin-top:12px">Or save ${rs((night - cheaper.night) * (p.trip.days - 1) * Math.ceil(p.trip.people / 2))} on the room and keep more stops. <button class="link" id="room">Try a ${esc(cheaper.name.toLowerCase())}</button></p>` : ''}
     ${p.plan.trace ? `<details class="small"><summary>How it decided</summary>${p.plan.trace.map(s => `<p>${esc(s)}</p>`).join('')}</details>` : ''}</div>`;
   $('#yes').onclick = () => setTrip(p.trip, p.plan);
+  if (cheaper) $('#room').onclick = () => { ctx.propose({ ...p.trip, stay: cheaper.i }, 'A cheaper room, same budget'); render(); };
   $('#no').onclick = () => { ctx.proposal = null; render(); };
 }
 
