@@ -31,10 +31,10 @@ function setTrip(trip, plan) {
 
 // Several problems can stack up: a new proposal starts from the one on screen, not from the old plan.
 function desk() {
-  const from = ctx.proposal || ctx, view = { trip: from.trip, plan: from.plan, backups: ctx.backups, proposal: null };
+  const from = ctx.proposal || ctx, view = { trip: from.trip, plan: from.plan, backups: ctx.backups, proposal: null }, titles = ctx.proposal ? [ctx.proposal.title] : [];
   view.propose = (t, title, p = E.repairPlan(t, view.plan)) => {
     const d = E.diff(view.trip, view.plan, t, p);
-    ctx.propose(t, title, p);
+    titles.push(title); ctx.propose(t, titles.join('. '), p);
     Object.assign(view, { proposal: ctx.proposal, trip: t, plan: p });
     return d;
   };
@@ -100,6 +100,7 @@ function renderProposal() {
   if (!p) return void (box.innerHTML = '');
   const x = p.diff, n = (t, i) => esc(E.placeOf(t, i).name), at = y => `day ${y.d + 1}, ${E.clock(y.begin)}`;
   const li = [
+    ...(p.trip.stay !== ctx.trip.stay ? [`<li class="a"><b>New stay</b> ${esc(E.stayOf(p.trip).name)}</li>`] : []),
     ...x.removed.map(r => `<li class="r"><b>Out</b> ${n(ctx.trip, r.id)}</li>`), ...x.added.map(r => `<li class="a"><b>In</b> ${n(p.trip, r.id)}, ${at(r.to)}</li>`),
     ...x.moved.map(r => `<li><b>Moved</b> ${n(p.trip, r.id)}, now ${at(r.to)}</li>`), ...x.retimed.map(r => `<li><b>New time</b> ${n(p.trip, r.id)}, ${E.clock(r.from.begin)} to ${E.clock(r.to.begin)}</li>`),
   ];
@@ -107,7 +108,7 @@ function renderProposal() {
   const cheaper = (over > 0 || p.plan.cut?.length) && p.trip.stays.map((s, i) => ({ ...s, i })).filter(s => s.night < night).sort((a, b) => b.night - a.night)[0];
   box.innerHTML = `<div class="prop"><h2>${esc(p.title)}</h2><p>${x.same} of ${ctx.plan.days.flat().length} stops stay exactly as they were. ${x.cost ? `The trip costs ${rs(Math.abs(x.cost))} ${x.cost > 0 ? 'more' : 'less'}.` : 'The cost stays the same.'}${over > 0 ? ` <span class="over">It is ${rs(over)} over budget.</span>` : ''}</p>
     <ul>${li.join('') || '<li>Your plan still works as it is.</li>'}</ul><div class="row"><button class="btn dark" id="yes">Use this plan</button><button class="btn" id="no">Keep the old one</button></div>
-    ${cheaper ? `<p style="margin-top:12px">Or save ${rs((night - cheaper.night) * (p.trip.days - 1) * Math.ceil(p.trip.people / 2))} on the room and keep more stops. <button class="link" id="room">Try a ${esc(cheaper.name.toLowerCase())}</button></p>` : ''}
+    ${cheaper ? `<p style="margin-top:12px">Or save ${rs((night - cheaper.night) * (p.trip.days - 1) * Math.ceil(p.trip.people / 2))} on the room and keep more stops. <button class="link" id="room">${esc(cheaper.name)}</button></p>` : ''}
     ${p.plan.trace ? `<details class="small"><summary>How it decided</summary>${p.plan.trace.map(s => `<p>${esc(s)}</p>`).join('')}</details>` : ''}</div>`;
   $('#yes').onclick = () => setTrip(p.trip, p.plan);
   if (cheaper) $('#room').onclick = () => { ctx.propose({ ...p.trip, stay: cheaper.i }, 'A cheaper room, same budget'); render(); };

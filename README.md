@@ -3,7 +3,7 @@
 **A trip planner that repairs your plan when something goes wrong.**
 Built for problem 5, TravelPilot, of the Agentic AI Hackathon '27 by Product Space.
 
-Live: https://saksham576.github.io/jugaad/
+Live: https://jugaad-tau-ten.vercel.app (with the AI model), or https://saksham576.github.io/jugaad/ (built-in helper only)
 
 ## The problem
 
@@ -34,7 +34,7 @@ Jaipur and Mumbai are hand-built. Any other city is looked up live on OpenStreet
                      proposal on screen ──> you accept or refuse
 ```
 
-The AI decides *what you need*. The engine decides *what is possible*. So the model can't make up a time, a price or a place: it only gets those from tools. If the model is down, a small built-in helper uses the same tools, and the app says so.
+The AI decides *what you need*. The engine decides *what is possible*. Times, prices and places come from tools, and every number in an AI answer is checked against what the tools returned. If one doesn't match, the answer is thrown out. If the model is down, a small built-in helper uses the same tools, and the app says so.
 
 **How a repair works:** remove what can't happen, keep the old times where they still fit, try every order of a broken day, drop the stop that hurts least, try to move it to another day, then fill the gap. `audit()` is a second checker, written separately, that looks for closed doors, rain, missed bookings and impossible travel.
 

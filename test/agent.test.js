@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CITIES } from '../src/data.js';
 import * as E from '../src/engine.js';
-import { helper, ask } from '../src/agent.js';
+import { helper, ask, strayNumbers } from '../src/agent.js';
 import { readHours, wetHours, toPlaces } from '../src/live.js';
 import { findPlace, runTool } from '../src/tools.js';
 
@@ -23,7 +23,7 @@ test('the four questions from the brief get real answers', () => {
 });
 
 test('reported trouble becomes a proposal, and the trip itself is untouched', () => {
-  for (const [say, title] of [['Amber Fort is closed', /Amber Fort/], ['my train is 3 hours late', /180 minutes/], ['it will rain on day 2', /Rain on day 2/], ['my hotel got cancelled', /hotel/], ["I'm running 45 minutes late", /45 minutes/], ['make my budget ₹15,000', /settings/], ['make it 4 days', /settings/], ['I am tired', /settings/], ['I have a ticket for City Palace on day 2 at 11 am', /City Palace booked/]]) {
+  for (const [say, title] of [['Amber Fort is closed', /Amber Fort/], ['my train is 3 hours late', /3 hours/], ['it will rain on day 2', /Rain on day 2/], ['my hotel got cancelled', /hotel/], ["I'm running 45 minutes late", /45 minutes/], ['make my budget ₹15,000', /settings/], ['make it 4 days', /settings/], ['I am tired', /settings/], ['I have a ticket for City Palace on day 2 at 11 am', /City Palace booked/]]) {
     const c = make(), trip = c.trip; helper(c, say);
     assert.match(c.proposal?.title ?? 'none', title, say); assert.equal(c.trip, trip);
   }
@@ -73,4 +73,12 @@ test('live data readers', () => {
   const hours = Array(48).fill(0); hours[24 + 13] = hours[24 + 15] = 80;
   assert.deepEqual(wetHours(hours), { 1: [780, 960] });
   assert.equal(toPlaces([{ type: 'node', id: 1, lat: 1, lon: 2, tags: { name: 'A', tourism: 'museum' } }, { type: 'way', id: 2, center: { lat: 1, lon: 2 }, tags: { name: 'a', tourism: 'museum' } }]).length, 1);
+});
+
+test('numbers no tool gave are caught, and a second try is asked for', async () => {
+  assert.deepEqual(strayNumbers('Agra is 240 km away. Amber costs ₹1,200 at 9:30.', ['{"cost":1200,"at":"9:30 AM"}']), ['240']);
+  const replies = ['Agra is 240 km away.', "I don't have that."];
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: replies.shift() } }] }) });
+  const r = await ask(make(), [], 'How far is the Taj Mahal?', () => {});
+  assert.equal(r.text, "I don't have that."); assert.equal(r.by, 'ai');
 });

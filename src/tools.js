@@ -42,6 +42,7 @@ export const TOOL_SPECS = [
 ];
 
 const mins = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? m[1] * 60 + +m[2] : null; };
+const howLong = m => m < 60 ? `${m} minutes` : `${m / 60 % 1 ? (m / 60).toFixed(1) : m / 60} ${m === 60 ? 'hour' : 'hours'}`;
 const name = (trip, id) => E.placeOf(trip, id).name;
 
 export function describeDay(trip, plan, d) {
@@ -99,10 +100,10 @@ export function runTool(ctx, tool, a = {}) {
         return show({ ...trip, rain: { ...trip.rain, [d]: r } }, `Rain on day ${d + 1}, ${E.clock(r[0])} to ${E.clock(r[1])}`);
       }
       const m = Math.max(0, Math.min(1200, Math.round(a.minutes) || 60));
-      if (a.kind === 'late_arrival') return show({ ...trip, arrive: trip.arrive + m }, `You arrive ${m} minutes late`);
+      if (a.kind === 'late_arrival') return show({ ...trip, arrive: trip.arrive + m }, `You arrive ${howLong(m)} late`);
       if (a.kind === 'running_late') {
         const d = day(), from = trip.now?.day === d ? trip.now.min : E.dayWindow(trip, d)[0];
-        return show({ ...E.setNow(trip, plan, { day: d, min: from }), now: { day: d, min: from + m } }, `Running ${m} minutes late on day ${d + 1}`);
+        return show({ ...E.setNow(trip, plan, { day: d, min: from }), now: { day: d, min: from + m } }, `Running ${howLong(m)} late on day ${d + 1}`);
       }
       throw new Error('Unknown kind of problem');
     }

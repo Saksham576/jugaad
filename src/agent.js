@@ -6,7 +6,7 @@ import { INTERESTS } from './data.js';
 // Free models that can call tools. OpenRouter moves to the next one when the first is down.
 export const MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free'];
 const SYSTEM = trip => `You are Jugaad, a travel agent who manages one trip to ${trip.city}. Today in the trip: ${trip.now ? `day ${trip.now.day + 1}, ${E.clock(trip.now.min)}` : 'it has not started, so "today" is day 1 and "tomorrow" is day 2'}.
-Use the tools for every fact. Never state a time, price, distance or place that a tool did not return.
+Use the tools for every fact. Never state a time, price, distance or place that a tool did not return. If something is outside ${trip.city} or not in the tools, say you don't have it, with no numbers from memory.
 If the traveller reports trouble, call report_problem. If they ask "what if", call what_if_cancelled. Several things went wrong? Make one call for each.
 Changing tools only show a proposal; say what it changes and that they can accept it. Never claim it is done.
 Answer in at most 60 plain words, in the traveller's language. No markdown, no lists.`;
@@ -25,15 +25,27 @@ async function complete(messages) {
   return m;
 }
 
+// Every number in an answer must come from a tool, the trip or the traveller. Returns the ones that don't.
+export function strayNumbers(text, sources) {
+  const nums = s => String(s).replace(/(\d),(?=\d)/g, '$1').match(/\d+(?::\d+|\.\d+)?/g) || [], known = new Set(sources.flatMap(nums));
+  return nums(text).filter(n => !known.has(n) && !(!n.includes(':') && +n <= 31));
+}
+
 // onStep(text) reports each tool the agent uses. Returns { text, by: 'ai' | 'helper', why? }.
 export async function ask(ctx, history, text, onStep) {
   try {
     const messages = [{ role: 'system', content: SYSTEM(ctx.trip) }, ...history.slice(-8), { role: 'user', content: text }];
+    let warned = false;
     for (let turn = 0; turn < 6; turn++) {
       const m = await complete(messages);
       if (!m.tool_calls?.length) {
         if (!m.content?.trim()) throw new Error('empty answer');
-        return { text: m.content.trim(), by: 'ai' };
+        const stray = strayNumbers(m.content, messages.filter(x => x.role !== 'assistant').map(x => x.content));
+        if (!stray.length) return { text: m.content.trim(), by: 'ai' };
+        if (warned) throw new Error('the answer had numbers no tool gave: ' + stray.join(', '));
+        warned = true;
+        messages.push({ role: 'assistant', content: m.content }, { role: 'user', content: 'Some numbers there did not come from a tool. Answer again without them.' });
+        continue;
       }
       messages.push({ role: 'assistant', content: m.content || '', tool_calls: m.tool_calls });
       for (const c of m.tool_calls) {
